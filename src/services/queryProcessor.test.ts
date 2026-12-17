@@ -82,6 +82,26 @@ describe('live mode', () => {
     expect(answer.citations).toHaveLength(1);
   });
 
+  it('drops rows for other states when the API ignores a filter', async () => {
+    let calls = 0;
+    const plan = { datasets: ['mandi-prices'], queryType: 'compare', states: ['Punjab'], crops: [] };
+    vi.stubGlobal('fetch', async (input: string | URL) => {
+      if (new URL(input).hostname === 'api.data.gov.in') {
+        return json({
+          total: 2,
+          records: [
+            { state: 'Punjab', commodity: 'Wheat', modal_price: 2500 },
+            { state: 'Kerala', commodity: 'Pepper', modal_price: 60000 },
+          ],
+        });
+      }
+      return gemini(calls++ ? 'Wheat.' : JSON.stringify(plan));
+    });
+
+    const answer = await processQuery('Prices in Punjab');
+    expect(answer.chart?.data).toEqual([{ name: 'Wheat', 'Modal price': 2500 }]);
+  });
+
   it('reports a rejected key instead of falling back to sample data', async () => {
     vi.stubGlobal('fetch', async (input: string | URL) =>
       new URL(input).hostname === 'api.data.gov.in'

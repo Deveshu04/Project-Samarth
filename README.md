@@ -69,6 +69,7 @@ If a request fails, the app says so. It never swaps in sample data for a live an
 
 - Rainfall is recorded by meteorological sub-division, not by state. A state's figure is the plain average of its sub-divisions, not weighted by area.
 - Each data request stops at 20,000 records. Gemini is told when a table is incomplete so that it can say so.
+- Live mode is covered by tests with stubbed API responses and has not yet been verified end to end with real keys.
 - "Last 5 years" means the last five years in the dataset, which may not be recent.
 
 ## Project structure

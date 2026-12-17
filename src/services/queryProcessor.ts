@@ -24,7 +24,7 @@ const AGGREGATORS: Record<DatasetId, (r: ApiRecord[], a: QueryAnalysis) => Chart
 export function buildFilters(id: DatasetId, analysis: QueryAnalysis): Record<string, string>[] {
   const fields = {
     'crop-production': { state: 'state_name', crop: 'crop' },
-    'mandi-prices': { state: 'state', crop: 'commodity' },
+    'mandi-prices': { state: 'state.keyword', crop: 'commodity' },
     rainfall: null,
     'national-yield': null,
   }[id];
@@ -43,12 +43,27 @@ export function buildFilters(id: DatasetId, analysis: QueryAnalysis): Record<str
   );
 }
 
+/** The API ignores filters it does not recognise, so the rows are checked again here. */
+function matchesPlan(id: DatasetId, record: ApiRecord, { states, crops }: QueryAnalysis): boolean {
+  const allows = (wanted: string[], value: ApiRecord[string]) =>
+    wanted.length === 0 ||
+    wanted.some((name) => name.toLowerCase() === String(value).trim().toLowerCase());
+
+  if (id === 'crop-production') {
+    return allows(states, record.state_name) && allows(crops, record.crop);
+  }
+  if (id === 'mandi-prices') {
+    return allows(states, record.state) && allows(crops, record.commodity);
+  }
+  return true;
+}
+
 async function gatherEvidence(id: DatasetId, analysis: QueryAnalysis): Promise<Evidence> {
   const dataset = getDataset(id);
   const results: FetchResult[] = await Promise.all(
     buildFilters(id, analysis).map((filters) => fetchRecords(dataset.resourceId, filters))
   );
-  const records = results.flatMap((r) => r.records);
+  const records = results.flatMap((r) => r.records).filter((r) => matchesPlan(id, r, analysis));
   return {
     dataset,
     chart: AGGREGATORS[id](records, analysis),
