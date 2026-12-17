@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+
+.env
+.env.*
+!.env.example
+
+.vscode/
+.idea/
+.DS_Store
+.butterfly/
+butterfly.jsonc
